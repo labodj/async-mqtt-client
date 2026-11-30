@@ -20,8 +20,9 @@ dependencies to the maintained
 - `ESP32Async/AsyncTCP ^3.5.0` on ESP32 and LibreTiny
 
 It also handles the current ESP32 `AsyncClient::close()` API without changing
-the immediate-close behavior required by the ESP8266 backend. There are no
-other intentional changes to MQTT behavior relative to HeMan 2.1.0.
+the immediate-close behavior required by the ESP8266 backend. When TCP buffers fill, queued acknowledgements keep their arrival order
+and a requested clean disconnect is retried when space becomes available.
+Setting the MQTT keepalive to zero disables automatic pings and idle timeouts.
 
 ## Features
 
@@ -35,15 +36,13 @@ SSL/TLS path. See [limitations and known issues](docs/4.-Limitations-and-known-i
 
 ## Installation
 
-The package is available in the
-[PlatformIO Registry](https://registry.platformio.org/libraries/labodj/AsyncMqttClient-esphome):
+Install the tagged release with PlatformIO:
 
 ```ini
 lib_deps =
-  labodj/AsyncMqttClient-esphome@^2.1.4
+  https://github.com/labodj/async-mqtt-client.git#v2.1.5
 ```
 
-Firmware projects that require fully reproducible dependency resolution should
-pin a release archive or exact commit instead of a version range.
+PlatformIO reads the tagged library manifest and installs the transport for your board.
 
 API and usage documentation is in the [docs folder](docs).

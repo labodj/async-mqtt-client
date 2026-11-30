@@ -476,29 +476,22 @@ void AsyncMqttClient::_onData(AsyncClient* client, uint8_t* data, size_t len) {
 void AsyncMqttClient::_onPoll(AsyncClient* client) {
   if (!_connected) return;
 
-  // if there is too much time the client has sent a ping request without a response, disconnect client to avoid half open connections
-  if (_lastPingRequestTime != 0 && (millis() - _lastPingRequestTime) >= (_keepAlive * 1000 * 2)) {
-    disconnect();
-    return;
-  // send ping to ensure the server will receive at least one message inside keepalive window
-  } else if (_lastPingRequestTime == 0 && (millis() - _lastClientActivity) >= (_keepAlive * 1000 * 0.7)) {
-    _sendPing();
-
-  // send ping to verify if the server is still there (ensure this is not a half connection)
-  } else if (_connected && _lastPingRequestTime == 0 && (millis() - _lastServerActivity) >= (_keepAlive * 1000 * 0.7)) {
-    _sendPing();
+  // MQTT 3.1.1 permits a zero keepalive to disable the idle timer.
+  if (_keepAlive != 0 && !_disconnectOnPoll) {
+    const uint32_t now = millis();
+    if (_lastPingRequestTime != 0 && now - _lastPingRequestTime >= _keepAlive * 2000UL) {
+      disconnect();
+      return;
+    }
+    const uint32_t pingInterval = _keepAlive * 700UL;
+    if (_lastPingRequestTime == 0 &&
+        (now - _lastClientActivity >= pingInterval || now - _lastServerActivity >= pingInterval)) {
+      _sendPing();
+    }
   }
-
-
-  // handle to send ack packets
 
   _sendAcks();
-
-  // handle disconnect
-
-  if (_disconnectOnPoll) {
-    _sendDisconnect();
-  }
+  if (_disconnectOnPoll) _sendDisconnect();
 }
 
 /* MQTT */
@@ -655,31 +648,19 @@ bool AsyncMqttClient::_sendPing() {
 }
 
 void AsyncMqttClient::_sendAcks() {
-  uint8_t neededAckSpace = 2 + 2;
-
   SEMAPHORE_TAKE();
-  for (size_t i = 0; i < _toSendAcks.size(); i++) {
-    if (_client.space() < neededAckSpace) break;
-
-    AsyncMqttClientInternals::PendingAck pendingAck = _toSendAcks[i];
-
-    char fixedHeader[2];
-    fixedHeader[0] = pendingAck.packetType;
-    fixedHeader[0] = fixedHeader[0] << 4;
-    fixedHeader[0] = fixedHeader[0] | pendingAck.headerFlag;
-    fixedHeader[1] = 2;
-
-    char packetIdBytes[2];
-    packetIdBytes[0] = pendingAck.packetId >> 8;
-    packetIdBytes[1] = pendingAck.packetId & 0xFF;
-
-    _client.add(fixedHeader, 2);
-    _client.add(packetIdBytes, 2);
+  size_t queued = 0;
+  for (const auto& ack : _toSendAcks) {
+    const char packet[] = {
+      static_cast<char>((ack.packetType << 4) | ack.headerFlag), 2,
+      static_cast<char>(ack.packetId >> 8), static_cast<char>(ack.packetId & 0xff)
+    };
+    if (_client.space() < sizeof(packet) || _client.add(packet, sizeof(packet)) != sizeof(packet)) break;
+    ++queued;
+  }
+  if (queued) {
     _client.send();
-
-    _toSendAcks.erase(_toSendAcks.begin() + i);
-    _toSendAcks.shrink_to_fit();
-
+    _toSendAcks.erase(_toSendAcks.begin(), _toSendAcks.begin() + queued);
     _lastClientActivity = millis();
   }
   SEMAPHORE_GIVE();
@@ -703,7 +684,10 @@ bool AsyncMqttClient::_sendDisconnect() {
   fixedHeader[0] = fixedHeader[0] | AsyncMqttClientInternals::HeaderFlag.DISCONNECT_RESERVED;
   fixedHeader[1] = 0;
 
-  _client.add(fixedHeader, 2);
+  if (_client.add(fixedHeader, 2) != neededSpace) {
+    SEMAPHORE_GIVE();
+    return false;
+  }
   _client.send();
   closeClient(&_client);
 
@@ -750,8 +734,8 @@ void AsyncMqttClient::disconnect(bool force) {
   if (force) {
     closeClient(&_client);
   } else {
+    _disconnectOnPoll = true;
     _sendDisconnect();
-    _disconnectOnPoll = false;
   }
 }
 

@@ -5,6 +5,13 @@ on:
   pull_request:
 
 jobs:
+  transport:
+    name: MQTT transport regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh tests/host/run.sh
+
   build-pio:
     name: PlatformIO ${{ matrix.name }}
     runs-on: ubuntu-latest
