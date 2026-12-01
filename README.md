@@ -29,7 +29,7 @@ Setting the MQTT keepalive to zero disables automatic pings and idle timeouts.
 - MQTT 3.1.1
 - Fully asynchronous operation
 - Subscribe and publish at QoS 0, 1 and 2
-- ESP8266, ESP32 Arduino 2, and ESP32 Arduino 3 CI builds
+- ESP8266, ESP32 Arduino 2, and pioarduino stable CI builds
 
 The current ESP32Async transports do not provide the historical asynchronous
 SSL/TLS path. See [limitations and known issues](docs/4.-Limitations-and-known-issues.md).
@@ -40,7 +40,7 @@ Install the tagged release with PlatformIO:
 
 ```ini
 lib_deps =
-  https://github.com/labodj/async-mqtt-client.git#v2.1.5
+  https://github.com/labodj/async-mqtt-client.git#v2.1.6
 ```
 
 PlatformIO reads the tagged library manifest and installs the transport for your board.
