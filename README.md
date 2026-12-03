@@ -2,6 +2,10 @@
 
 [![Build Status](https://github.com/labodj/async-mqtt-client/actions/workflows/push.yml/badge.svg)](https://github.com/labodj/async-mqtt-client/actions/workflows/push.yml)
 
+Use this fork for projects that depend on the older `AsyncMqttClient` API.
+Current [Homie firmware](https://github.com/labodj/homie-esp8266) installs
+[`espMqttClient`](https://github.com/bertmelis/espMqttClient) automatically.
+
 This repository is the LSH compatibility fork of
 [AsyncMqttClient](https://github.com/marvinroger/async-mqtt-client). Its
 lineage is `marvinroger` -> `OttoWinter` -> `HeMan` -> `labodj`; the
@@ -45,4 +49,12 @@ lib_deps =
 
 PlatformIO reads the tagged library manifest and installs the transport for your board.
 
-API and usage documentation is in the [docs folder](docs).
+For a first build from this checkout, install [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/)
+and run the ESP8266 example from the repository root:
+
+```bash
+platformio ci --lib=. --board esp12e -O "lib_compat_mode=strict" examples/FullyFeatured-ESP8266
+```
+
+Look for `SUCCESS` in the build output. The [getting started guide](docs/1.-Getting-started.md)
+also links to the ESP32 sketch and the API reference.
