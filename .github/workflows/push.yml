@@ -13,14 +13,30 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
+env:
+  PLATFORMIO_VERSION: "6.2.0"
+
 jobs:
-  transport:
-    name: MQTT transport regression tests
+  host:
+    name: Host transport and package checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: sh tests/host/run.sh
+      - name: Test MQTT transport with sanitizers
+        run: sh tests/host/run.sh
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install PlatformIO Core
+        run: python -m pip install "platformio==$PLATFORMIO_VERSION"
+      - name: Validate package contents
+        run: |
+          package_path="$RUNNER_TEMP/async-mqtt-client.tar.gz"
+
+          pio pkg pack --output "$package_path"
+          tar -tzf "$package_path" src/AsyncMqttClient.cpp > /dev/null
+          test "$(stat -c %s "$package_path")" -lt 1048576
 
   build-pio:
     name: PlatformIO ${{ matrix.name }}
@@ -48,7 +64,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install PlatformIO Core
-        run: python -m pip install platformio==6.2.0 intelhex==2.3.0
+        run: python -m pip install "platformio==$PLATFORMIO_VERSION" intelhex==2.3.0
       - name: Build example
         run: |
           args=(--lib=. --board "${{ matrix.board }}" -O "lib_compat_mode=strict")
@@ -56,24 +72,3 @@ jobs:
             args+=(-O "platform=${{ matrix.platform }}")
           fi
           pio ci "${args[@]}" "${{ matrix.example }}"
-
-  package:
-    name: Validate PlatformIO package
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
-      - name: Install PlatformIO Core
-        run: python -m pip install platformio==6.2.0
-      - name: Validate package contents
-        run: |
-          set -eu
-          package_path=$(mktemp --suffix=.tar.gz)
-          trap 'rm -f "$package_path"' EXIT
-
-          pio pkg pack --output "$package_path"
-          tar -tzf "$package_path" | grep -Fxq "src/AsyncMqttClient.cpp"
-          test "$(stat -c %s "$package_path")" -lt 1048576
