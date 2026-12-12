@@ -44,7 +44,7 @@ Install the tagged release with PlatformIO:
 
 ```ini
 lib_deps =
-  https://github.com/labodj/async-mqtt-client.git#v2.1.6
+  https://github.com/labodj/async-mqtt-client.git#v2.1.7
 ```
 
 PlatformIO reads the tagged library manifest and installs the transport for your board.
