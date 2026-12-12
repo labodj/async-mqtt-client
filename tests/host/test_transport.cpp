@@ -30,6 +30,27 @@ int main(int argc, char** argv) {
     s.tcp.poll();
     assert((s.tcp.wire == std::vector<uint8_t>{0x40, 2, 0, 1, 0x40, 2, 0, 2,
                                                 0x40, 2, 0, 3, 0x40, 2, 0, 4}));
+  } else if (!strcmp(argv[1], "fragments")) {
+    Session s;
+    std::vector<uint8_t> data;
+    unsigned calls = 0;
+    s.mqtt.onMessage([&](char* topic, char* payload, AsyncMqttClientMessageProperties props,
+                         size_t length, size_t index, size_t total) {
+      assert(!strcmp(topic, "ab") && props.qos == 1);
+      assert(total == 4 && index == data.size());
+      data.insert(data.end(), payload, payload + length);
+      ++calls;
+    });
+    // Split the topic, packet identifier and binary payload across TCP reads.
+    s.tcp.receive({0x32, 10, 0, 2, 'a'});
+    s.tcp.receive({'b', 0});
+    s.tcp.receive({7, 'x', 0});
+    s.tcp.poll();
+    assert(s.tcp.wire.empty() && calls == 1);
+    s.tcp.receive({0xff, 'y'});
+    s.tcp.poll();
+    assert(calls == 2 && (data == std::vector<uint8_t>{'x', 0, 0xff, 'y'}));
+    assert((s.tcp.wire == std::vector<uint8_t>{0x40, 2, 0, 7}));
   } else if (!strcmp(argv[1], "disconnect")) {
     Session s;
     s.tcp.room = 1;
@@ -51,7 +72,9 @@ int main(int argc, char** argv) {
     s.tcp.poll();
     assert((s.tcp.wire == std::vector<uint8_t>{0x40, 2, 0, 1}));
   } else {
-    assert(!strcmp(argv[1], "ping"));
+    const bool rollover = !strcmp(argv[1], "rollover");
+    assert(rollover || !strcmp(argv[1], "ping"));
+    if (rollover) now = UINT32_MAX - 3500;
     Session s(10);
     now += 6999;
     s.tcp.poll();
