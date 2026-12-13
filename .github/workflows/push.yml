@@ -21,6 +21,7 @@ jobs:
     name: Host transport and package checks
     outputs:
       docs-only: ${{ steps.changes.outputs.docs-only }}
+      stable: ${{ steps.platform.outputs.digest }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -49,6 +50,16 @@ jobs:
             docs=true
           fi
           echo "docs-only=$docs" >> "$GITHUB_OUTPUT"
+      - name: Identify the pioarduino stable archive
+        id: platform
+        continue-on-error: true
+        if: steps.changes.outputs.docs-only != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          digest=$(gh api repos/pioarduino/platform-espressif32/releases/tags/stable --jq '.assets[] | select(.name == "platform-espressif32.zip") | .digest')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=${digest#sha256:}" >> "$GITHUB_OUTPUT"
 
       - name: Test MQTT transport with sanitizers
         run: sh tests/host/run.sh
@@ -86,7 +97,7 @@ jobs:
           - name: ESP32 pioarduino stable
             board: esp32dev
             example: examples/FullyFeatured-ESP32
-            platform: https://github.com/pioarduino/platform-espressif32/releases/download/stable/platform-espressif32.zip
+            platform: stable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -94,10 +105,34 @@ jobs:
           python-version: "3.12"
       - name: Install PlatformIO Core
         run: python -m pip install "platformio==$PLATFORMIO_VERSION" intelhex==2.3.0
-      - name: Build example
+      - name: Select a separate cache for each toolchain
+        id: toolchain
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          BOARD: ${{ matrix.board }}
+          STABLE: ${{ needs.host.outputs.stable }}
         run: |
-          args=(--lib=. --board "${{ matrix.board }}" -O "lib_compat_mode=strict")
-          if [ -n "${{ matrix.platform }}" ]; then
-            args+=(-O "platform=${{ matrix.platform }}")
+          if [[ -z "$PLATFORM" ]]; then
+            STABLE=
+            PLATFORM=platformio/espressif8266@4.2.1
+          elif [[ "$PLATFORM" == stable ]]; then
+            PLATFORM=https://github.com/pioarduino/platform-espressif32/releases/download/stable/platform-espressif32.zip
+          else
+            STABLE=
           fi
-          pio ci "${args[@]}" "${{ matrix.example }}"
+          echo "platform=$PLATFORM" >> "$GITHUB_OUTPUT"
+          key=$(printf '%s' "$PLATFORM ${BOARD} ${STABLE}" | sha256sum)
+          echo "key=${key%% *}" >> "$GITHUB_OUTPUT"
+      - name: Cache PlatformIO toolchains
+        if: matrix.platform != 'stable' || needs.host.outputs.stable != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.platformio/packages
+            ~/.platformio/platforms
+          key: ${{ runner.os }}-${{ runner.arch }}-pio-${{ env.PLATFORMIO_VERSION }}-${{ steps.toolchain.outputs.key }}
+      - name: Build example
+        env:
+          PLATFORM: ${{ steps.toolchain.outputs.platform }}
+        run: |
+          pio ci --lib=. --board "${{ matrix.board }}" -O "lib_compat_mode=strict" -O "platform=$PLATFORM" "${{ matrix.example }}"

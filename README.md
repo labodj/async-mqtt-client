@@ -14,7 +14,7 @@ not maintained by or for the ESPHome project.
 
 ## Why this fork exists
 
-The HeMan release used by Homie pins the discontinued `esphome` async TCP
+The HeMan release used by older Homie versions pins the discontinued `esphome` async TCP
 packages and does not compile with current ESP32 Arduino 3 toolchains. This
 fork keeps that MQTT implementation and public API while switching its network
 dependencies to the maintained
