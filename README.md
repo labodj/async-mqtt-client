@@ -1,34 +1,42 @@
-# Async MQTT client compatibility fork for ESP8266 and ESP32
+# Async MQTT Client for ESP8266 and ESP32
 
-[![Build Status](https://github.com/labodj/async-mqtt-client/actions/workflows/push.yml/badge.svg)](https://github.com/labodj/async-mqtt-client/actions/workflows/push.yml)
+This Arduino library lets a microcontroller send sensor readings and receive
+commands over MQTT while your sketch keeps running. It uses callbacks to
+notify your code when a message arrives or the connection changes.
 
-Use this fork for projects that depend on the older `AsyncMqttClient` API.
+This fork keeps the original
+[`AsyncMqttClient` API](https://github.com/marvinroger/async-mqtt-client)
+available for existing sketches on newer ESP8266 and ESP32 toolchains.
 Current [Homie firmware](https://github.com/labodj/homie-esp8266) installs
 [`espMqttClient`](https://github.com/bertmelis/espMqttClient) automatically.
 
-This repository is the LSH compatibility fork of
-[AsyncMqttClient](https://github.com/marvinroger/async-mqtt-client). Its
-lineage is `marvinroger` -> `OttoWinter` -> `HeMan` -> `labodj`; the
-`-esphome` package name is inherited from the OttoWinter fork. This project is
-not maintained by or for the ESPHome project.
+**[Build the example](#installation)** ·
+[Read the API guide](docs/1.-Getting-started.md) ·
+[Check the limitations](docs/4.-Limitations-and-known-issues.md)
 
 ## Why this fork exists
 
-The HeMan release used by older Homie versions pins the discontinued `esphome` async TCP
-packages and does not compile with current ESP32 Arduino 3 toolchains. This
-fork keeps that MQTT implementation and public API while switching its network
-dependencies to the maintained
-[ESP32Async](https://github.com/ESP32Async) packages:
+The project builds on work by marvinroger, OttoWinter and HeMan. The
+`-esphome` package name comes from the OttoWinter fork. This fork is maintained
+independently of ESPHome.
+
+The HeMan release used by older Homie versions pins the discontinued
+`esphome` async TCP packages. Those dependencies prevent builds with ESP32
+Arduino 3. This fork keeps the MQTT implementation and public API and uses
+the maintained [ESP32Async](https://github.com/ESP32Async) transports.
 
 - `ESP32Async/ESPAsyncTCP ^2.0.0` on ESP8266
 - `ESP32Async/AsyncTCP ^3.5.0` on ESP32 and LibreTiny
 
-It also handles the current ESP32 `AsyncClient::close()` API without changing
-the immediate-close behavior required by the ESP8266 backend. When TCP buffers fill, queued acknowledgements keep their arrival order
-and a requested clean disconnect is retried when space becomes available.
+The client uses the current ESP32 `AsyncClient::close()` API and preserves
+the immediate close required on ESP8266. When TCP buffers fill, queued
+acknowledgements keep their arrival order. The client retries a requested
+clean disconnect when space becomes available.
 Setting the MQTT keepalive to zero disables automatic pings and idle timeouts.
 
 ## Features
+
+[![Build Status](https://github.com/labodj/async-mqtt-client/actions/workflows/push.yml/badge.svg)](https://github.com/labodj/async-mqtt-client/actions/workflows/push.yml)
 
 - MQTT 3.1.1
 - Fully asynchronous operation
@@ -40,17 +48,18 @@ SSL/TLS path. See [limitations and known issues](docs/4.-Limitations-and-known-i
 
 ## Installation
 
-Install the tagged release with PlatformIO:
+Add this dependency to your PlatformIO project's `platformio.ini`.
 
 ```ini
 lib_deps =
   https://github.com/labodj/async-mqtt-client.git#v2.1.7
 ```
 
-PlatformIO reads the tagged library manifest and installs the transport for your board.
+PlatformIO installs the appropriate transport for your board.
 
-For a first build from this checkout, install [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/)
-and run the ESP8266 example from the repository root:
+To try the ESP8266 example, install
+[PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/)
+and run this command from the repository root.
 
 ```bash
 platformio ci --lib=. --board esp12e -O "lib_compat_mode=strict" examples/FullyFeatured-ESP8266
