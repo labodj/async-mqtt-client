@@ -1,8 +1,14 @@
-# Async MQTT Client for ESP8266 and ESP32
+<h1 align="center">Async MQTT Client for ESP8266 and ESP32</h1>
 
-This Arduino library lets a microcontroller send sensor readings and receive
-commands over MQTT while your sketch keeps running. It uses callbacks to
-notify your code when a message arrives or the connection changes.
+<p align="center">
+  <a href="https://github.com/labodj/async-mqtt-client/actions/workflows/push.yml">
+    <img alt="CI" src="https://github.com/labodj/async-mqtt-client/actions/workflows/push.yml/badge.svg">
+  </a>
+</p>
+
+**Send sensor readings and receive commands while your Arduino sketch keeps
+running.** This MQTT client calls your code when a message arrives or the
+connection changes.
 
 This fork keeps the original
 [`AsyncMqttClient` API](https://github.com/marvinroger/async-mqtt-client)
@@ -35,8 +41,6 @@ clean disconnect when space becomes available.
 Setting the MQTT keepalive to zero disables automatic pings and idle timeouts.
 
 ## Features
-
-[![Build Status](https://github.com/labodj/async-mqtt-client/actions/workflows/push.yml/badge.svg)](https://github.com/labodj/async-mqtt-client/actions/workflows/push.yml)
 
 - MQTT 3.1.1
 - Fully asynchronous operation

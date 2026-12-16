@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use Async MQTT Client for ESP8266 and ESP32 in your work, please cite this release."
+title: "Async MQTT Client for ESP8266 and ESP32"
+type: software
+version: "2.1.7"
+date-released: "2026-12-12"
+authors:
+  - family-names: "Roger"
+    given-names: "Marvin"
+  - family-names: "Labardi"
+    given-names: "Jacopo"
+repository-code: "https://github.com/labodj/async-mqtt-client"
+license: "MIT"
+abstract: >-
+  Maintained fork of AsyncMqttClient for Arduino applications on ESP8266 and ESP32.
+  The client uses asynchronous TCP transports from ESP32Async and delivers MQTT events
+  through callbacks.
+keywords:
+  - MQTT
+  - asynchronous communication
+  - Arduino
+  - ESP8266
+  - ESP32
+  - C++
