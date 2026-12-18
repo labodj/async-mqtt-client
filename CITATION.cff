@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use Async MQTT Client for ESP8266 and ESP32 in your work, please cite this release."
 title: "Async MQTT Client for ESP8266 and ESP32"
 type: software
-version: "2.1.7"
-date-released: "2026-12-12"
+version: "2.1.8"
+date-released: "2026-12-18"
 authors:
   - family-names: "Roger"
     given-names: "Marvin"

@@ -10,10 +10,9 @@
 running.** This MQTT client calls your code when a message arrives or the
 connection changes.
 
-This fork keeps the original
-[`AsyncMqttClient` API](https://github.com/marvinroger/async-mqtt-client)
-available for existing sketches on newer ESP8266 and ESP32 toolchains.
-Current [Homie firmware](https://github.com/labodj/homie-esp8266) installs
+Use the [`AsyncMqttClient` API](https://github.com/marvinroger/async-mqtt-client)
+in standalone ESP8266 and ESP32 sketches.
+[Homie firmware](https://github.com/labodj/homie-esp8266) installs
 [`espMqttClient`](https://github.com/bertmelis/espMqttClient) automatically.
 
 **[Build the example](#installation)** ·
@@ -26,10 +25,8 @@ The project builds on work by marvinroger, OttoWinter and HeMan. The
 `-esphome` package name comes from the OttoWinter fork. This fork is maintained
 independently of ESPHome.
 
-The HeMan release used by older Homie versions pins the discontinued
-`esphome` async TCP packages. Those dependencies prevent builds with ESP32
-Arduino 3. This fork keeps the MQTT implementation and public API and uses
-the maintained [ESP32Async](https://github.com/ESP32Async) transports.
+This fork uses the maintained [ESP32Async](https://github.com/ESP32Async)
+transports, including support for ESP32 Arduino 3.
 
 - `ESP32Async/ESPAsyncTCP ^2.0.0` on ESP8266
 - `ESP32Async/AsyncTCP ^3.5.0` on ESP32 and LibreTiny
@@ -47,8 +44,7 @@ Setting the MQTT keepalive to zero disables automatic pings and idle timeouts.
 - Subscribe and publish at QoS 0, 1 and 2
 - ESP8266, ESP32 Arduino 2, and pioarduino stable CI builds
 
-The current ESP32Async transports do not provide the historical asynchronous
-SSL/TLS path. See [limitations and known issues](docs/4.-Limitations-and-known-issues.md).
+MQTT over TLS is unavailable with these transports. See [limitations and known issues](docs/4.-Limitations-and-known-issues.md).
 
 ## Installation
 
@@ -56,7 +52,7 @@ Add this dependency to your PlatformIO project's `platformio.ini`.
 
 ```ini
 lib_deps =
-  https://github.com/labodj/async-mqtt-client.git#v2.1.7
+  https://github.com/labodj/async-mqtt-client.git#v2.1.8
 ```
 
 PlatformIO installs the appropriate transport for your board.
