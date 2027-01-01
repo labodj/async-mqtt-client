@@ -52,7 +52,7 @@ Add this dependency to your PlatformIO project's `platformio.ini`.
 
 ```ini
 lib_deps =
-  https://github.com/labodj/async-mqtt-client.git#v2.1.8
+  https://github.com/labodj/async-mqtt-client.git#v2.1.9
 ```
 
 PlatformIO installs the appropriate transport for your board.
