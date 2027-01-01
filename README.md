@@ -67,3 +67,11 @@ platformio ci --lib=. --board esp12e -O "lib_compat_mode=strict" examples/FullyF
 
 Look for `SUCCESS` in the build output. The [getting started guide](docs/1.-Getting-started.md)
 also links to the ESP32 sketch and the API reference.
+
+## Verify a download
+
+For an immutable [release](https://github.com/labodj/async-mqtt-client/releases),
+follow **Verify the download** in its notes before using the file.
+The commands check the attached `async-mqtt-client.tar.gz` against the tag,
+source commit and GitHub Actions workflow. The automatic source archives are
+separate.

@@ -103,6 +103,14 @@ jobs:
           tar -tzf "$package_path" src/AsyncMqttClient.cpp > /dev/null
           test "$(stat -c %s "$package_path")" -lt 1048576
 
+      - name: Save tested release files
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: platformio-package
+          path: ${{ runner.temp }}/async-mqtt-client.tar.gz
+          if-no-files-found: error
+
   build-pio:
     needs: host
     if: needs.host.outputs.docs-only != 'true'
@@ -152,3 +160,38 @@ jobs:
           PLATFORM: ${{ steps.toolchain.outputs.platform }}
         run: |
           pio ci --lib=. --board "${{ matrix.board }}" -O "lib_compat_mode=strict" -O "platform=$PLATFORM" "${{ matrix.example }}"
+
+  release:
+    name: Publish verified release
+    needs: [host, build-pio]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Download platformio-package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: platformio-package
+          path: ${{ runner.temp }}/release-assets
+          digest-mismatch: error
+
+      - name: Attest the tested files and publish the complete draft
+        uses: labodj/labo-smart-home/.github/actions/release@9dfe621cb56b075b5017145dd054048b6549fc8e
+        with:
+          files: async-mqtt-client.tar.gz
+          require-signatures: ${{ vars.LSH_REQUIRE_SIGNATURES }}
